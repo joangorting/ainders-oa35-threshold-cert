@@ -1,0 +1,347 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Sharpening the Existence Lower Bound for Orthogonal Arrays OA(3, 5, v)},
+  pdfauthor={Anders Houlberg, Ainders Math Lab, Copenhagen (ORCID: 0009-0001-5943-3957)},
+  pdfsubject={Orthogonal Arrays, Incomplete Transversal Designs, Lean 4 Formalization},
+  pdfkeywords={orthogonal arrays, transversal designs, incomplete transversal designs, Lean 4}
+}
+
+\emergencystretch=2em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\OA}{\mathrm{OA}}
+\newcommand{\TD}{\mathrm{TD}}
+\newcommand{\ITD}{\mathrm{ITD}}
+\newcommand{\ITDS}{\mathrm{ITD}^*}
+\newcommand{\ITDP}{\mathrm{ITD}^+}
+\newcommand{\RTD}{\mathrm{RTD}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\tagbox}[1]{\texttt{\footnotesize [#1]}}
+\newcommand{\us}{\_\allowbreak}
+
+\title{\textbf{Sharpening the Existence Lower Bound for Orthogonal Arrays $\OA(3, 5, v)$}}
+\author{Anders Houlberg\\
+\small Ainders Math Lab, Copenhagen\\
+\small ORCID: \texttt{0009-0001-5943-3957}}
+\date{December 27, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An orthogonal array $\OA(3, 5, v)$ of strength $3$, $5$ columns, and $v$ levels is known to exist for all $v \not\equiv 2 \pmod{4}$ ($v \ge 4$), while the congruence class $v \equiv 2 \pmod{4}$ remains open for finitely many orders. Recently, Zhang and Cao~\cite{ZC2026} established an explicit existence threshold $v \ge 60{,}185{,}900{,}000{,}003$ purely analytically via a single starred incomplete transversal design $\ITDS(3, 5; 60, 1)$, and lowered the bound to $v \ge 160{,}677{,}359$ computer-assisted using unprinted multi-hole seeds together with external weight certificates derived from Lu~\cite{L2026}.
+
+Building on the recursive inflation framework of Zhang and Cao~\cite{ZC2026} (arXiv:2612.40199v1) and the classical design-theory results it invokes, we prove that an $\OA(3, 5, v)$ exists for every integer
+\[
+  v \ge 29{,}189{,}563,
+\]
+improving Zhang and Cao's analytic threshold by a factor exceeding $2{,}061{,}897\times$ and their computer-assisted threshold by a factor exceeding $5.50\times$, while eliminating all external weight certificates and requiring no sporadic $v \equiv 2 \pmod{4}$ families. Our proof combines: (i) \textbf{75 self-contained, Lean-verified explicit coordinate} $\ITDS(3, 5; q+f, f)$ seeds across three primes $q \in \{59, 71, 79\}$ (the canonicalized $q=59, f=1$ normalization of Zhang and Cao's seed, $2$ new $f=1$ seeds for $q=71$ and $q=79$, and $72$ explicit zero-$R$ affine hole-pair multi-$f$ seeds supplied with machine-readable coordinates and Lean witnesses here, covering $7$ previously established multi-$f$ parameter pairs---$5$ hole sizes at $q=59$ announced without coordinates in~\cite{ZC2026} and the odd-prime-power half-hole parameters $(59,29)$, $(71,35)$, $(79,39)$ covered by Li and Cao~\cite{LC2024,LC2026}---together with $65$ additional multi-$f$ parameter pairs across $q \in \{59, 71, 79\}$); (ii) two closed-form infinite \textbf{Universal Half-Hole Theorems} achieving the sharp combinatorial limit $f = (q-1)/2$ (extending prior odd-prime-power existence~\cite{LC2024,LC2026} with a Lean-proved cyclic-golden realization and a self-contained Regulus construction valid for composite moduli with $\gcd(q,6)=1$); (iii) a pure-\code{Init} Lean~4.33.1 formalization of all 76 combinatorial seed verifications (including an independent check of Zhang and Cao's $q=59, f=1$ seed), the Universal Cyclic-Golden Half-Hole Theorem, the parameter arithmetic of batch splitting, and exact pure-integer arithmetic covering lemmas ($v \ge 60{,}141{,}573{,}204{,}659$ in general and $v \ge 11{,}913{,}646{,}215{,}599$ when $3 \mid \lceil\sqrt{(v-5)/59}\rceil$); and (iv) a standalone zero-float exact 64/128-bit integer bridge covering all $15{,}046{,}467{,}702{,}610$ orders $v \equiv 2 \pmod{4}$ in $[29{,}189{,}566, 60{,}185{,}900{,}000{,}002]$. We also verify the small-$q$ obstructions showing that $q=59$ is the exact minimum prime admitting a cyclic-golden $f=1$ seed.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+An orthogonal array $\OA(t, k, v)$ of strength $t$, $k$ columns, and $v$ levels (index unity) is a $v^t \times k$ array over a $v$-element alphabet such that every $v^t \times t$ subarray contains each $t$-tuple of symbols exactly once. Equivalently, an $\OA(t, k, v)$ is a transversal design $\TD(t, k, v)$~\cite{CD2007}. Classical constructions of MacNeish~\cite{M1922} and Bush~\cite{B1952,B19522}, together with the constructions of Ji and Yin~\cite{JY2010}, establish that an $\OA(3, 5, v)$ exists for every integer $v \ge 4$ with $v \not\equiv 2 \pmod{4}$. For the remaining congruence class $v \equiv 2 \pmod{4}$, existence for all sufficiently large $v$ follows from non-explicit asymptotic existence theorems for transversal $t$-designs (Blanchard, unpublished manuscript, 1994, cited in~\cite{M2013}; Moh\'acsy~\cite{M2011,M2013}), while partial explicit infinite families were constructed by Yin, Wang, Ji, and Li~\cite{YW2011} and Li and Cao~\cite{LC2024}.
+
+In December 2026, Zhang and Cao~\cite{ZC2026} introduced modified incomplete transversal designs $\ITDP(t, k; v, f^d)$ and combined $\ITDP$ and starred incomplete transversal designs $\ITDS(3, 5; q+f, f)$ within a quadratic-polynomial inflation architecture, obtaining two bounds for $\OA(3, 5, v)$:
+\begin{itemize}
+  \item \textbf{Purely analytic (\cite[Theorem~1.6]{ZC2026}):} $\OA(3, 5, v)$ exists for all $v \ge 59 \cdot 101^2 \cdot 10^8 + 3 = 60{,}185{,}900{,}000{,}003$, relying on a single explicit $\ITDS(3, 5; 60, 1)$ seed ($q = 59, f = 1$).
+  \item \textbf{Computer-assisted (\cite[Proposition~A.1]{ZC2026}):} $\OA(3, 5, v)$ exists for all $v \ge 160{,}677{,}359$; Zhang and Cao announce multi-hole seeds for $q = 59$ with $f \in \{7, 12, 13, 28, 29\}$ in~\cite[Section~5]{ZC2026} and use $S_{59}^{\mathrm{ZC}} = \{1, 13, 28, 29\}$ in~\cite[Appendix~A]{ZC2026} together with five external replication weight certificates (\code{weights.py}) derived from Lu~\cite{L2026}.
+\end{itemize}
+
+\subsection{Epistemic Boundaries and Verification Discipline}
+
+To keep the logical dependencies completely transparent, every claim in this work is classified under an explicit epistemic tag:
+\begin{description}
+  \item[\tagbox{PROVED-LEAN}] Formally proved and kernel-checked in pure \code{Init}-only Lean~4.33.1 (zero Mathlib, warnings treated as errors, zero declared axioms, using only the standard axioms \code{propext}, \code{Classical.choice}, and \code{Quot.sound}, with compiled statement-fidelity checks and \code{leanchecker --fresh} on all six modules). Importantly, the Lean~4.33.1 formalization proves the combinatorial \code{ITDStar5} seed constructions (\code{OA35.CyclicSeed}, \code{OA35.HalfHole}, \code{OA35.Seeds}), the pure-\code{Nat} arithmetic covering lemmas (\code{OA35.Arith}), and the batch parameter arithmetic (\code{OA35.Batch}); it does \emph{not} formalize the definitions of $\OA$/$\TD$ or the recursive inflation theorems of Zhang and Cao~\cite{ZC2026}.
+  \item[\tagbox{PROVED-EXACT}] Verified by exhaustive, strictly zero-float exact integer computation in standalone Python~3 (\code{scripts/verify\us all.py}, under \code{python3 -I -O -B}) and C++17 (\code{scripts/verify\us small\us q.cpp} and \code{scripts/verify\us bridge.cpp}, compiled with \code{-Wall -Wextra -Werror}), with isolated negative/tamper controls.
+  \item[\tagbox{PROVED-ANALYTIC}] Proved by mathematical argument on top of explicitly stated results from~\cite{ZC2026,JY2010,M1922,B19522}. Where a result combines Lean-verified arithmetic with external recursive design theory, we tag it explicitly as \tagbox{LEAN (arith) + ANALYTIC (rec.)}.
+  \item[\tagbox{OPEN}] Open problem not resolved here.
+\end{description}
+
+\subsection{Summary of Results}
+
+\begin{theorem}[Main Existence Threshold]\label{thm:main}
+Assuming the recursive inflation framework of Zhang and Cao~\cite{ZC2026} (arXiv:2612.40199v1) and the classical design-theory dependencies listed in Section~\ref{sec:deps}, an orthogonal array $\OA(3, 5, v)$ exists for every integer
+\[
+  v \ge 29{,}189{,}563,
+\]
+with zero external weight certificates and zero unverified heuristics.
+\end{theorem}
+
+Table~\ref{tab:summary} compares our bounds against Zhang and Cao~\cite{ZC2026}. In particular, the largest order immediately below Zhang and Cao's computer-assisted threshold ($v = 160{,}677{,}358 = 2 \cdot 80{,}338{,}679$, uncovered by their certificate families) is resolved explicitly by our new $q = 71$ seed family:
+\[
+  160{,}677{,}358 = 71 \cdot 9 \cdot 251{,}451 + 169, \qquad a = 169,\quad p = 1,\quad C_{71}(168) = 5,\quad p + C_{71}(168) = 6 \le 9.
+\]
+Below our threshold $V^* = 29{,}189{,}563$, the largest remaining uncovered order is $v = 29{,}189{,}562 = 2 \cdot 3 \cdot 4{,}864{,}927$ (with $4{,}864{,}927$ prime). Of the $7{,}297{,}391$ orders $v \equiv 2 \pmod{4}$ below $V^*$, our self-contained bridge covers $7{,}165{,}062$ ($> 98.18\%$), leaving $132{,}329$ uncovered orders. Since $\OA(3, 5, 2)$ and $\OA(3, 5, 6)$ are known not to exist~\cite{CD2007}, this leaves $132{,}327$ orders $v \equiv 2 \pmod{4}$ below $V^*$ (excluding $v = 2, 6$) that are not covered by our minimal-dependency bridge. Known partial families omitted from our bridge---such as Yin--Wang--Ji--Li~\cite{YW2011}, Li--Cao~\cite{LC2024}, and their direct products---already settle a subset of these $132{,}327$ orders (for instance, $v = 250 = 35 \cdot 1 \cdot 7 + 5$ belongs to~\cite{YW2011}, whereas $v = 29{,}189{,}562 = 2 \cdot 3 \cdot 4{,}864{,}927$ is not in those families or their products, so the stated largest uncovered order below $V^*$ is unchanged).
+
+\begin{table}[ht]
+\centering
+\caption{Comparison of existence lower bounds for $\OA(3, 5, v)$ (where $n = \lceil\sqrt{(v-5)/59}\rceil$ in the mod-$3$ row). Decimal ratios are rounded strictly downward alongside exact integer thresholds.}
+\label{tab:summary}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l r l l@{}}
+\toprule
+Result & Threshold $v \ge$ & Gain vs.~\cite{ZC2026} & Epistemic Tag \\
+\midrule
+Zhang--Cao Thm.~1.6~\cite{ZC2026} & $60{,}185{,}900{,}000{,}003$ & Baseline (analytic) & \texttt{[LEAN (arith) + ANALYTIC (rec.)]} \\
+Min-$Y$ Lem.~\ref{lem:arith} ($q=59$) & $60{,}141{,}573{,}204{,}659$ & $-44{,}326{,}795{,}344$ & \texttt{[LEAN (arith) + ANALYTIC (rec.)]} \\
+Mod-3 gap-4 ($3 \mid n$, $q=59$) & $11{,}913{,}646{,}215{,}599$ & $> 5.05\times$ ($3 \mid n$) & \texttt{[LEAN (arith) + ANALYTIC (rec.)]} \\
+Zhang--Cao Prop.~A.1~\cite{ZC2026} & $160{,}677{,}359$ & Baseline (\texttt{weights.py}) & External archive \\
+\textbf{This work (zero \texttt{weights.py})} & $\mathbf{29{,}189{,}563}$ & $\mathbf{> 2{,}061{,}897\times}$ / $\mathbf{> 5.50\times}$ & \texttt{[LEAN + EXACT + ANALYTIC]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Definitions, External Dependencies, and Verification of Zhang--Cao}\label{sec:deps}
+
+\subsection{Core Design-Theoretic Definitions}
+
+To keep the presentation self-contained, we record the exact combinatorial definitions used throughout (following~\cite{CD2007,ZC2026} and matching \code{ITDStar5} in \code{OA35.CyclicSeed}):
+\begin{itemize}
+  \item A \emph{transversal design} $\TD(t, k, v)$ is a triple $(X, \mathcal{G}, \mathcal{B})$ where $|X| = kv$, $\mathcal{G} = \{G_1, \dots, G_k\}$ partitions $X$ into $k$ \emph{groups} of size $v$, and $\mathcal{B}$ is a collection of $k$-element \emph{blocks} such that every block intersects each group in one point and every $t$-subset of $X$ from $t$ distinct groups is contained in a unique block. A $\TD(2, k, d)$ is \emph{resolvable}, denoted $\RTD(2, k, d)$, if $\mathcal{B}$ partitions into $d$ parallel classes (each partitioning $X$).
+  \item An \emph{incomplete transversal design} $\ITD(t, k; v, f)$ is a quadruple $(X, \mathcal{G}, \mathcal{H}, \mathcal{B})$ where $\mathcal{G} = \{G_1, \dots, G_k\}$ partitions $X$ into $k$ groups of size $v$, $\mathcal{H} = \{H_1, \dots, H_k\}$ satisfies $H_i \subseteq G_i$ with $|H_i| = f$ (the \emph{hole}), every block in $\mathcal{B}$ is a $k$-element transversal intersecting each group $G_i$ in exactly one point, and every $t$-subset from $t$ distinct groups not wholly contained in $\bigcup_{i=1}^k H_i$ occurs in a unique block, while no block contains $t$ points of $\bigcup_{i=1}^k H_i$.
+  \item A \emph{starred incomplete transversal design} $\ITDS(3, 5; q+f, f)$ has the same point set, group partition (five groups of size $q+f$), hole structure ($H_i \subseteq G_i$, $|H_i| = f$), and transversal-block requirement (every block in $\mathcal{B}$ is a $5$-element transversal intersecting each group in exactly one point) as an ordinary $\ITD(3, 5; q+f, f)$, with its triple-coverage condition replaced by~$(5^*)$: every triple from $3$ distinct groups containing at most $1$ hole point occurs in a unique block, and no block contains $2$ or more hole points (equivalently, every triple from $3$ distinct groups containing $\ge 2$ hole points occurs in $0$ blocks). This is the exact structure formalized as \code{ITDStar5 q f} in \code{OA35.CyclicSeed}.
+  \item A \emph{modified incomplete transversal design} $\ITDP(3, k; v, f^d)$ (introduced by Zhang and Cao~\cite{ZC2026}, condition~$(5^+)$) is a quadruple $(X, \mathcal{G}, \mathcal{Y}, \mathcal{B})$ with group partition $\mathcal{G} = \{G_1, \dots, G_k\}$ of size $v$, $d$ pairwise disjoint holes $\mathcal{Y} = \{Y_1, \dots, Y_d\}$ of size $f$ per group (with $Y = \bigcup_{j=1}^d Y_j$, $|Y_j \cap G_i| = f$, and $v \ge df$), and the transversal-block requirement (every block in $\mathcal{B}$ is a $k$-element transversal intersecting each group $G_i$ in exactly one point), such that a triple $T$ from $3$ distinct groups occurs in a unique block if $|T \cap Y| \le 1$, or if $|T \cap Y| = 2$ and both hole points lie in the same subhole $Y_j$; it occurs in no block otherwise (i.e., the excluded triples are those with $|T \cap Y| = 3$, and those with $|T \cap Y| = 2$ whose two hole points lie in distinct subholes $Y_i \neq Y_j$). In particular, for $d = 1$ this reduces to an ordinary $\ITD(3, k; v, f)$, and Construction~3.3 of~\cite{ZC2026} relies on precisely these same-subhole two-hole triples being covered.
+\end{itemize}
+
+\subsection{External Dependencies and Batch Splitting}
+
+Theorem~\ref{thm:main} rests on the December~2026 preprint~\cite{ZC2026} (arXiv:2612.40199v1) and the classical design-theory theorems it invokes. All external dependencies used in our proof are listed below (\tagbox{PROVED-ANALYTIC}):
+\begin{enumerate}
+  \item \textbf{Existence for $v \not\equiv 2 \pmod{4}$ (Ji--Yin~\cite{JY2010}, cited as~\cite[Theorem~1.1]{ZC2026}):} An $\OA(3, 5, v)$ exists for every integer $v \ge 4$ with $v \not\equiv 2 \pmod{4}$.
+  \item \textbf{Direct product (MacNeish~\cite{M1922}, Bush~\cite{B19522}):} If $\OA(3, 5, r)$ and $\OA(3, 5, s)$ exist, then $\OA(3, 5, rs)$ exists. In particular, if $v = 2rs$ with $r, s \ge 5$ odd and $\OA(3, 5, 2r)$ or $\OA(3, 5, 2s)$ exists, then $\OA(3, 5, v)$ exists (since $\OA(3, 5, s)$ and $\OA(3, 5, r)$ exist by item~1).
+  \item \textbf{Resolvable transversal designs (\cite[Theorem~2.1]{ZC2026}):} An $\RTD(2, 5, d)$ exists for every odd integer $d \ge 1$ with $d \neq 3$ (used directly in the construction of the $d$-block layers in Lemma~\ref{lem:batch}).
+  \item \textbf{Quadratic-polynomial inflation and batch splitting (\cite[Lemmas~2.2, 3.1, 3.2; Construction~3.3; Theorem~4.2; Lemma~A.2]{ZC2026}):} Let
+  \[
+    E = \{n \ge 5 : n \text{ is odd and } (3 \nmid n \text{ or } 9 \mid n)\}.
+  \]
+  Every $n \in E$ has all prime-power factors $\ge 5$ and therefore satisfies condition~$(*)$ of~\cite[Appendix~A]{ZC2026} (a $\TD(3, 5, n)$ partitioning into $n$ copies of $\TD(2, 5, n)$, each containing a parallel class). Combining $\ITDP$/$\ITDS$ inflation with $\RTD(2, 5, d)$ gives the batch-splitting criterion below.
+\end{enumerate}
+
+\begin{remark}
+Unlike~\cite{ZC2026}, our bridge for $v \ge 29{,}189{,}563$ uses \emph{only} basic intervals, Lemma~\ref{lem:batch} batch splitting from our 75 certified seeds, and recursive direct products. In particular, Theorem~\ref{thm:main} does \emph{not} depend on the sporadic $v \equiv 2 \pmod{4}$ families of Yin--Wang--Ji--Li~\cite{YW2011} or Li--Cao~\cite{LC2024} (cited in Section~1 for historical context).
+\end{remark}
+
+\begin{lemma}[Generalized Batch Splitting]\label{lem:batch}
+Let $q \ge 5$ be an odd integer with $q \equiv 3 \pmod{4}$, and let $S_q \subseteq \{1, \dots, (q-1)/2\}$ be a finite set with $1 \in S_q$ such that an $\ITDS(3, 5; q+b, b)$ exists for every $b \in S_q$. Define $C_q(0) = 0$ and $C_q(s) = 1 + \min\{C_q(s-b) : b \in S_q,\, b \le s\}$ for $s \ge 1$. Suppose $x, g \in E$ and $1 \le d \le g$ is odd with $d \ne 3$. Put
+\[
+  a = \min\{d, \lfloor g/d \rfloor\}, \qquad p = \lceil d/a \rceil.
+\]
+If $p + C_q(d - p) \le x$, then an $\OA(3, 5, qxg + d)$ exists. \tagbox{PROVED-ANALYTIC (rec.) + PROVED-LEAN (param.\ arith.)}
+\end{lemma}
+
+\begin{proof}[Justification of extension from $q=59$ to $q \in \{59, 71, 79\}$]
+The proof of~\cite[Lemma~A.2]{ZC2026} combines the following ingredients: (a) condition~$(*)$ for $x \in E$ and the resolvable partition for $g \in E$; (b) $\TD(3, 5, q)$, $\TD(3, 5, qx)$, and $\TD(3, 5, d)$ to fill the hole (all automatic for odd $q, x, d \ge 5$ and $d = 1$); (c) $\ITD(3, 5; q+1, 1)$ (obtained by deleting one block from $\TD(3, 5, q+1)$, which exists whenever $4 \mid (q+1)$, i.e., $q \equiv 3 \pmod{4}$, by~\cite[Theorem~1.1]{ZC2026}); (d) $\RTD(2, 5, d)$ for odd $d \neq 3$ (\cite[Theorem~2.1]{ZC2026}); and (e) $\ITDS(3, 5; q+b, b)$ for every $b \in S_q$ (including $1 \in S_q$). None of the triple-counting or batch-assignment steps depend on $q = 59$, nor do they require $x \le g$. The core integer parameter inequalities $ad \le g$, $pa \ge d$, $p \le d$, $d^2 \le xg$, and the basic-interval specialization \code{basic\us interval\us satisfies\us batch} are formalized in \code{OA35.Batch} \tagbox{PROVED-LEAN}, while the elementary monotonicity $r + C_q(d - r) \le p + C_q(d - p)$ for $r < p$ (immediate from $1 \in S_q$, since $C_q(s+1) \le C_q(s) + 1$) and the recursive design-theoretic construction itself are used analytically \tagbox{PROVED-ANALYTIC}.
+\end{proof}
+
+We also independently verified Zhang and Cao's explicit $\ITDS(3, 5; 60, 1)$ seed from~\cite[Lemma~4.1]{ZC2026} (\code{audit\us oa3k\us q59\us f1} \tagbox{PROVED-LEAN}, plus a full $2{,}158{,}220$-triple check \tagbox{PROVED-EXACT}) and their Theorem~1.6 arithmetic (\code{main\us arith\us oa3k\us audit} \tagbox{PROVED-LEAN}); both are sound.
+
+\section{Small-\texorpdfstring{$q$}{q} Obstructions and Prime Minimality of \texorpdfstring{$q = 59$}{q = 59}}
+
+Every exact computational claim in this section is verified by the standalone zero-float C++17 program \code{scripts/verify\us small\us q.cpp}, with pinned exact search-size and completion-node assertions ($1{,}156{,}236$ completion calls / $1{,}156{,}380$ DFS nodes at $q = 4$ and $3{,}528{,}120$ calls / $3{,}634{,}406$ nodes at $q = 7$, plus fail-closed uncovered-count invariants on both completion solvers preventing vacuous, truncated, or mismatched-target runs) and paired positive and negative controls for all three search engines (the exact-cover ordinary-block solver tested on the $q = 5, f = 2$ Regulus Half-Hole design and full $(5^*)$ triple-coverage predicate, the $q = 7$ linear-coset completion solver tested both on the $q = 7, f = 3$ Regulus Half-Hole design over the Vandermonde $[5, 2]_7$ MDS code and directly on Vandermonde coset-completion masks, and the cyclic-golden engine tested on $q = 59, f = 1$ via both the explicit validator/paired solver and the real \code{generateCyclicGoldenOrbits} orbit generator producing all $13{,}036$ distinct admissible projection-mask pairs containing the $6$ normalized seed mask pairs, plus an injected closing orbit at $q = 11$):
+\begin{itemize}
+  \item \textbf{Unrestricted small orders ($q \in \{3, 4, 5, 6\}$):} In any $\ITDS(3, 5; q+1, 1)$ (five groups, each with $q$ ordinary points and one hole point $h_i$), fixing the hole point $h_1$ of group~$1$ and deleting $h_1$ from all blocks through $h_1$ yields a $\TD(2, 4, q)$ on the $q$ ordinary points of groups $2, 3, 4, 5$ (the hole-$1$ layer). Likewise, fixing an ordinary point $p$ of group~$1$, deleting $p$ from all blocks through $p$, and adjoining the single $4$-block $\{h_2, h_3, h_4, h_5\}$ covers every cross-group pair on groups $2, 3, 4, 5$ exactly once (by~$(5^*)$), yielding a $\TD(2, 4, q+1)$. Hence any $\ITDS(3, 5; q+1, 1)$ requires both a $\TD(2, 4, q)$ and a $\TD(2, 4, q+1)$. By Tarry's theorem on orthogonal Latin squares of order~$6$ ($N(6) = 1 < 2$~\cite{CD2007}), neither $\ITDS(3, 5; 6, 1)$ ($q = 5$, needing $\TD(2, 4, 6)$) nor $\ITDS(3, 5; 7, 1)$ ($q = 6$, needing $\TD(2, 4, 6)$) exists \tagbox{PROVED-ANALYTIC} (and $q \in \{1, 2\}$ fail similarly via $N(2) = 1 < 2$). For $q \in \{3, 4\}$, applying four independent, lossless single-column symbol relabelings (normalizing the hole-$0$ layer on columns $3, 4, 1$ and the hole-$1$ layer on column $0$), exhaustive backtracking in \code{verify\us small\us q.cpp} enumerates all $1$ normalized $\TD(2, 4, 3)$ and all $2$ normalized $\TD(2, 4, 4)$ and proves zero unrestricted $\ITDS(3, 5; 4, 1)$ ($q = 3$, $0$ compatible $5$-hole configurations) and zero unrestricted $\ITDS(3, 5; 5, 1)$ ($q = 4$, $1{,}156{,}236$ compatible $5$-hole configurations, $0$ full completions) \tagbox{PROVED-EXACT}.
+  \item \textbf{$q = 7$ linear-coset obstruction:} Exhaustive enumeration in \code{verify\us small\us q.cpp} finds all $20$ normalized $(7, 4; 1)$-difference matrices $D(4, 7)$ over $\Z_7$ and confirms that all $20$ are linear. Furthermore, across all $20$ canonical $[5, 2]_7$ MDS subspaces $P \subseteq \F_7^5$ (up to independent column scaling), exhaustive search over all $3{,}528{,}120$ translation-normalized compatible $5$-hole coset configurations proves zero linear-coset $\ITDS(3, 5; 8, 1)$ designs (unions of $5$ hole cosets and $5$ ordinary cosets of $P$) exist \tagbox{PROVED-EXACT}.
+  \item \textbf{Cyclic-golden $f=1$ prime minimality:} Over a finite field $\F_q$ ($q = p^m$), the golden equation $c^2 + c = 1$ admits a root if and only if $p = 5$ (the double root $c = 2$), or $q = 2^m$ with $2 \mid m$, or $p$ is odd with $p \equiv \pm 1 \pmod{5}$, or $p \equiv \pm 2 \pmod{5}$ with $2 \mid m$. When $p = 5$, $c = 2$ yields a $\sigma$-invariant MDS $[5, 2]_5$ subspace, but both $2 - c \equiv 0 \pmod{5}$ and $2c + 1 \equiv 0 \pmod{5}$, making both projection forms $L_1$ and $L_2$ of Section~\ref{sec:cg} degenerate. Thus the non-degenerate cyclic-golden ansatz requires $\mathrm{char}(\F_q) \neq 5$ (for primes $q$, equivalently $q \equiv \pm 1 \pmod{5}$; for $q = 2^m$, $2 \mid m$; for odd prime powers $q = p^m$ with $p \equiv \pm 2 \pmod{5}$, $2 \mid m$). Any non-degenerate hole row maps via an affine automorphism of $\F_q$ to the canonical hole row with $L_1$-image $\{0, 1\}$ and $L_2$-image $\{c, c^2\}$; deduplicating candidate non-constant $R$-orbits by their ordered projection-mask pair $(m_1, m_2)$ merges rows with identical $L_1$/$L_2$ masks without losing any solution, because disjointness and coverage depend exclusively on $(m_1, m_2)$ (for instance, at $q = 59, c = 25$, the $130{,}360$ admissible normalized rows form $26{,}072$ cyclic shift orbits and collapse to $13{,}036$ distinct admissible projection-mask pairs, each representing $2$ shift orbits / $10$ normalized rows). Exhaustive search in \code{verify\us small\us q.cpp} over the general (unpaired) cyclic-golden $f = 1$ ansatz (testing both roots of $c^2 + c = 1$) proves zero seeds exist for every
+  \[
+    q \in \{4, 9, 11, 16, 19, 29, 31, 41\}
+  \]
+  \tagbox{PROVED-EXACT} (validated by an injected-orbit positive control for the general search engine), while an explicit cyclic-golden validator and paired-search positive control accept the certified $q = 59, f = 1$ seed. Consequently, $q = 59$ is the exact minimum \emph{prime} (and in particular the minimum prime $q \equiv 3 \pmod{4}$) admitting a cyclic-golden $f = 1$ seed, and among non-degenerate golden prime powers $q < 59$ all of $q \in \{4, 9, 16\}$ are ruled out exhaustively (the prime square $q = 49 \equiv 1 \pmod{4}$ is not needed for Lemma~\ref{lem:batch} and is omitted from the fast verification run). Unrestricted (non-cyclic-golden) $\ITDS(3, 5; q+1, 1)$ existence remains \tagbox{OPEN} for every integer $7 \le q \le 58$ (including all prime powers $q \in \{7, 8, 9, 11, 13, 16, 17, 19, 23, 25, 27, 29, 31, 32, 37, 41, 43, 47, 49, 53\}$ and all composite orders such as $55$ and $57$).
+\end{itemize}
+
+\section{75 Certified Seeds and Universal Half-Hole Theorems}
+
+\subsection{Cyclic-Golden MDS Framework (\texorpdfstring{\code{OA35.CyclicSeed}}{OA35.CyclicSeed})}\label{sec:cg}
+
+Following Zhang and Cao~\cite[Lemma~4.1]{ZC2026}, who introduced the submodule $P = \langle X, Z \rangle$, the linear forms $L_1, L_2$, and the cyclic hole/$\pm R$/constant-row ansatz, let $q \ge 5$ be odd and $c \in \Z_q$ satisfy $c^2 + c \equiv 1 \pmod{q}$ with $(2-c)$ and $(2c+1)$ invertible modulo $q$ (packaged in Lean as \code{GoldenParams q c inv1 inv2}). Define
+\[
+  X = (1, 0, -1, -c, c), \qquad Z = (0, 1, c, -c, -1), \qquad P = \langle X, Z \rangle \subseteq \Z_q^5.
+\]
+In \code{P\_pair\_unique} (\code{OA35.CyclicSeed} \tagbox{PROVED-LEAN}), we prove formally that every pair of distinct columns of $P$ is independent, so $P$ is a $\sigma$-invariant free rank-$2$ MDS submodule over $\Z_q$ whose projections onto columns $(0, 1, 2)$ and $(0, 1, 3)$ are the kernels of the linear forms
+\[
+  L_1(u_0, u_1, u_2) = (2-c)^{-1}(u_0 - c u_1 + u_2), \qquad
+  L_2(u_0, u_1, u_3) = (2c+1)^{-1}(c u_0 + c u_1 + u_3).
+\]
+In \code{cyclicSeed\_exists\_ITDStar5}, we prove that any collection of $f$ hole base rows, $R$-orbits, and constant rows whose $L_1$- and $L_2$-projection multisets are exact bijections onto $\Z_q$ generates a genuine $\ITDS(3, 5; q+f, f)$ satisfying condition $(5^*)$ across all $10$ three-column projections and all $(q+f)^3$ triples.
+
+\subsection{Three Primary \texorpdfstring{$f = 1$}{f = 1} Seeds (\texorpdfstring{$q = 59, 71, 79$}{q = 59, 71, 79})}
+
+All three $f = 1$ seeds below are kernel-verified in \code{OA35.Seeds} \tagbox{PROVED-LEAN} and exhaustively checked on all $10(q^3 + 3q^2)$ explicit triples in \code{scripts/verify\_all.py} \tagbox{PROVED-EXACT}:
+\begin{itemize}
+  \item \textbf{$q = 59, c = 25$ (\code{seed\_q59\_f1}, $2{,}158{,}220$ triples, canonicalized from~\cite[Lemma~4.1]{ZC2026}):} $H = (\infty, 1, 0, 0, 58)$, $R_1 = (0, 0, 49, 33, 42)$, $R_2 = (0, 0, 37, 32, 28)$, $R_3 = (0, 0, 30, 18, 11)$, plus $27$ constant rows. This is the canonicalized $H = (\infty, 1, 0, 0, 58)$ normalization of Zhang and Cao's~\cite[Lemma~4.1]{ZC2026} seed obtained by scaling by $41 \equiv 36^{-1} \pmod{59}$ ($H = 41 H_{\mathrm{ZC}}$, $C = 41 C_{\mathrm{ZC}}$, $R_1 = -41 R_{1,\mathrm{ZC}}$, and $R_2, R_3$ obtained from $41 R_{2,\mathrm{ZC}}, 41 R_{3,\mathrm{ZC}}$ by column reflection $i \mapsto -i \pmod{5}$ up to cyclic shift and $P$-translation, which leaves the $L_1, L_2$ image sets invariant); \code{audit\us oa3k\us q59\us f1} independently checks Zhang and Cao's verbatim printed coordinates.
+  \item \textbf{$q = 71, c = 8$ (\code{seed\_q71\_f1}, $3{,}730{,}340$ triples, NEW):} $H = (\infty, 1, 0, 0, 70)$, $R_1 = (0, 0, 56, 5, 8)$, $R_2 = (0, 0, 38, 51, 64)$, $R_3 = (0, 0, 18, 4, 58)$, $R_4 = (0, 0, 45, 25, 16)$, plus $29$ constant rows.
+  \item \textbf{$q = 79, c = 29$ (\code{seed\_q79\_f1}, $5{,}117{,}620$ triples, NEW):} $H = (\infty, 1, 0, 0, 78)$, $R_1 = (0, 0, 74, 70, 29)$, $R_2 = (0, 0, 76, 58, 69)$, $R_3 = (0, 0, 72, 1, 9)$, $R_4 = (0, 0, 55, 59, 17)$, plus $37$ constant rows.
+\end{itemize}
+
+\subsection{Zero-\texorpdfstring{$R$}{R} Affine Hole-Pair Construction and 72 Multi-\texorpdfstring{$f$}{f} Seeds}
+
+Observe that whenever $c^2 + c \equiv 1 \pmod{q}$ with $2 - c$ and $2c + 1$ invertible modulo $q$, we have $(2-c)(2c+1)^{-1} \equiv c \pmod{q}$ and $c(2-c)(2c+1)^{-1} \equiv c^2 \pmod{q}$. Setting $f$ hole base rows
+\[
+  H_k = \bigl(\infty_k,\, (2-c)a_k,\, 0,\, 0,\, (2-c)b_k\bigr) \qquad (1 \le k \le f)
+\]
+with \emph{zero} $R$-orbits yields $L_1$-images $\{a_k, b_k\}$ and $L_2$-images $\{c^2 a_k + c b_k,\, c a_k + c^2 b_k\}$. Whenever these two $2f$-element multisets are duplicate-free and coincide with the same subset $S \subseteq \Z_q$, adjoining constant rows $C = \Z_q \setminus S$ yields an $\ITDS(3, 5; q+f, f)$: formally, \code{zeroR\us pairs\us exists\us ITDStar5} proves the construction \tagbox{PROVED-LEAN} under the completed \code{isBijList} projection-bijection hypotheses, whereas the equivalence with the displayed affine equal-set criterion is analytic and each of the $72$ concrete seeds in \code{OA35.Seeds} independently discharges the completed \code{isBijList} predicates in Lean.
+
+Using this reduction, we supply explicit coordinates and formal pure-\code{Init} Lean~4.33.1 kernel witnesses for \textbf{72 zero-$R$ multi-$f$ seeds} (\code{certified\us S59}, \code{certified\us S71}, and \code{certified\us S79} in \code{OA35.Seeds} \tagbox{PROVED-LEAN}, exported in \code{scripts/seeds\us data.json}). Separating prior parameter existence from our newly supplied coordinate certificates and Lean witnesses: among these $72$ multi-$f$ parameter pairs, prior existence covers $7$ pairs---namely the $5$ hole sizes $f \in \{7, 12, 13, 28, 29\}$ at $q = 59$ announced without printed coordinates in~\cite[Section~5]{ZC2026} (where Appendix~A uses only $\{1, 13, 28, 29\}$ and $(59, 29)$ is also covered by Li and Cao's odd-prime-power half-hole existence~\cite{LC2024,LC2026}) together with the $2$ additional half-hole pairs $(71, 35)$ and $(79, 39)$ covered by Li and Cao's equivalence between $\mathrm{TOLDILS}^+$ and $\ITDS$ in~\cite{LC2024} and~\cite[Lemma~2.1]{LC2026} for all odd prime powers $q \ge 5$---while all $72$ explicit coordinate certificates and Lean~4.33.1 witnesses (including the remaining $65$ multi-$f$ parameter pairs across $q \in \{59, 71, 79\}$ not appearing in~\cite{ZC2026} or the odd-prime-power half-hole family of~\cite{LC2024,LC2026}) are supplied here. Together with the $3$ primary $f = 1$ seeds, this yields the $75$ self-contained certified seeds across the hole-size sets:
+\begin{align*}
+  S_{59} &= \{1, 5, 7, 8, 12, 13, 14, \dots, 29\} && (22 \text{ values}), \\
+  S_{71} &= \{1, 5, 7, 8, 16, 17, 18, \dots, 35\} && (24 \text{ values}), \\
+  S_{79} &= \{1, 5, 6, 8, 10, 13, 16, 18, 19, \dots, 39\} && (29 \text{ values}).
+\end{align*}
+Eight representative multi-$f$ designs---$(59,5)$, $(59,13)$, $(59,29)$, $(71,5)$, $(71,35)$, $(79,5)$, $(79,13)$, and $(79,39)$---are also checked on all $49{,}740{,}280$ explicit full-array triples in \code{verify\us all.py} \tagbox{PROVED-EXACT}.
+
+\subsection{Universal Half-Hole Theorems (\texorpdfstring{$f = (q-1)/2$}{f = (q-1)/2})}
+
+Any $\ITDS(3, 5; q+f, f)$ has $5fq^2$ hole blocks, each covering $4$ ordinary triples out of $10q^3$ total ordinary triples, giving the upper bound $f \le (q-1)/2$ for every odd $q$. Existence of half-hole $\ITDS(3, 5; q + \frac{q-1}{2}, \frac{q-1}{2})$ designs for every odd prime power $q \ge 5$ was previously established by Li and Cao via $\mathrm{TOLDILS}^+$ in~\cite{LC2024} (and recorded in~\cite[Lemma~2.1]{LC2026}; by contrast, Section~3 proves that no $\ITDS(3, 5; 4, 1)$ exists, so $q = 3$ is an exception). The distinct contributions of Theorem~\ref{thm:halfhole} and Proposition~\ref{prop:regulus} below are: (i) an explicit cyclic-golden realization formally kernel-proved in Lean~4.33.1 (\code{OA35.HalfHole}) for every odd integer $q \ge 5$ admitting \code{GoldenParams} (including non-prime-power composites such as $q = 11 \cdot 19 = 209$); and (ii) a self-contained Vandermonde/Regulus construction valid for every odd integer $q \ge 5$ with $\gcd(q, 3) = 1$, extending half-hole existence beyond odd prime powers to composite integers with $\gcd(q, 6) = 1$ (such as $q = 35, 55, 65, \dots$).
+
+\begin{theorem}[Universal Cyclic-Golden Half-Hole Theorem]\label{thm:halfhole}
+For every odd integer $q \ge 5$ satisfying \code{GoldenParams q c inv1 inv2}, choosing pairs $(a_k, b_k) = (k, q-k)$ for $1 \le k \le (q-1)/2$ and $C = \{0\}$ yields a genuine $\ITDS(3, 5; q + \frac{q-1}{2}, \frac{q-1}{2})$ \tagbox{PROVED-LEAN}. In particular, by quadratic reciprocity, every odd prime $q \equiv \pm 1 \pmod{5}$ admits such \code{GoldenParams} \tagbox{PROVED-ANALYTIC}.
+\end{theorem}
+
+\begin{proof}[Proof idea (\code{OA35.HalfHole})]
+Because $c^2 + c \equiv 1 \pmod{q}$, we have $c^2 - c \equiv -c^3 \pmod{q}$ with explicit inverse $-(c+1)^3 \pmod{q}$. Thus the $L_2$-images $\pm(c^2 - c)k$ permute $\Z_q \setminus \{0\}$ bijectively with zero extra hypotheses (proved as \code{cyclic\us halfHole\us exists\us ITDStar5}).
+\end{proof}
+
+\begin{proposition}[Universal Regulus Half-Hole Theorem]\label{prop:regulus}
+For every odd integer $q \ge 5$ with $\gcd(q, 3) = 1$ (in particular, every odd prime $q \ge 5$, including $q \equiv \pm 2 \pmod{5}$), let $d_r = (1, r, r^2) \in \Z_q^3$ for $r \in \{0, 1, 2, 3, 4\}$ and $q_{r_0}^{(m)} = (0, m, 2m r_0) \in \Z_q^3$ for $1 \le m \le (q-1)/2$. Define a block family over the alphabet $\Z_q \cup \{\infty_1, \dots, \infty_{(q-1)/2}\}$ consisting of:
+\begin{itemize}
+  \item the $q^2$ \emph{ordinary blocks} $(x_0, x_1, x_2, x_3, x_4) \in \Z_q^5$ satisfying $\sum_{r=0}^4 x_r d_r = (0, 0, 0)$; and
+  \item for each $r_0 \in \{0, 1, 2, 3, 4\}$ and each $1 \le m \le (q-1)/2$, the $q^2$ \emph{hole blocks} having $\infty_m$ in column $r_0$ and remaining four coordinates $(x_r)_{r \neq r_0} \in \Z_q^4$ satisfying $\sum_{r \neq r_0} x_r d_r \in q_{r_0}^{(m)} + \Z_q d_{r_0}$.
+\end{itemize}
+This block family is an $\ITDS(3, 5; q + \frac{q-1}{2}, \frac{q-1}{2})$ \tagbox{PROVED-ANALYTIC}.
+\end{proposition}
+
+\begin{proof}
+Since $q$ is odd and $\gcd(q, 3) = 1$, we have $\gcd(q, 6) = 1$, so every difference $|r - s| \in \{1, 2, 3, 4\}$ for distinct $r, s \in \{0, 1, 2, 3, 4\}$ is a unit in $\Z_q^\times$. Consequently, any three vectors $\{d_a, d_b, d_c\}$ have Vandermonde determinant $(b-a)(c-a)(c-b) \in \Z_q^\times$ and form a free $\Z_q$-basis of $\Z_q^3$; in particular, any two distinct $d_l, d_n$ are linearly independent over $\Z_q$ and span a rank-$2$ direct summand $\Z_q d_l \oplus \Z_q d_n$.
+
+By construction, every block contains at most one hole symbol, so every triple with $\ge 2$ hole symbols occurs $0$ times. Fix any three distinct columns $\{i, j, k\} \subset \{0, 1, 2, 3, 4\}$ and let $\{l, n\} = \{0, 1, 2, 3, 4\} \setminus \{i, j, k\}$.
+
+\emph{Case 1: Ordinary triple $(x_i, x_j, x_k) \in \Z_q^3$.} Set $w = x_i d_i + x_j d_j + x_k d_k \in \Z_q^3$ and define the linear functional $\phi \colon \Z_q^3 \to \Z_q$ by
+\[
+  \phi(u_0, u_1, u_2) = u_2 - (l + n) u_1 + l n u_0.
+\]
+Direct evaluation gives $\phi(d_l) = l^2 - (l+n)l + ln = 0$, $\phi(d_n) = n^2 - (l+n)n + ln = 0$, and $\phi(d_i) = (i - l)(i - n) \in \Z_q^\times$. Since $\{d_i, d_l, d_n\}$ is a $\Z_q$-basis of $\Z_q^3$, it follows that $\ker\phi = \Z_q d_l \oplus \Z_q d_n$. Furthermore,
+\[
+  \phi(q_l^{(m)}) = 2ml - (l+n)m = m(l - n), \qquad
+  \phi(q_n^{(m)}) = 2mn - (l+n)m = -m(l - n).
+\]
+A block extending $(x_i, x_j, x_k)$ belongs to: (a) the ordinary family iff $w + x_l d_l + x_n d_n = 0$, i.e., $\phi(w) = 0$; (b) the hole-$\infty_m$ family at column $l$ iff $w + x_n d_n = q_l^{(m)} + s d_l$ for some $s \in \Z_q$, i.e., $w - q_l^{(m)} \in \ker\phi \iff \phi(w) = m(l - n)$; or (c) the hole-$\infty_m$ family at column $n$ iff $w + x_l d_l = q_n^{(m)} + s d_n$ for some $s \in \Z_q$, i.e., $\phi(w) = -m(l - n)$. Since $l - n \in \Z_q^\times$ and $q$ is odd, the $q$ elements
+\[
+  \{0\} \cup \bigl\{\pm m(l - n) : 1 \le m \le (q-1)/2\bigr\}
+\]
+partition $\Z_q$ bijectively. Hence $\phi(w)$ determines a unique block family (ordinary, hole $\infty_m$ at $l$, or hole $\infty_m$ at $n$). Once the family is fixed, the residual vector lies in $\ker\phi = \Z_q d_l \oplus \Z_q d_n$, so linear independence of $d_l$ and $d_n$ uniquely determines $(x_l, x_n)$ in case~(a), $(x_n, s)$ in case~(b), or $(x_l, s)$ in case~(c).
+
+\emph{Case 2: $1$-hole triple.} Without loss of generality, suppose $\infty_m$ appears in column $i$ ($1 \le m \le (q-1)/2$) and $x_j, x_k \in \Z_q$. Any extending block must belong to the hole-$\infty_m$ family at column $i$, so the remaining coordinates $(x_l, x_n)$ and shift $s \in \Z_q$ must satisfy
+\[
+  x_l d_l + x_n d_n - s d_i = q_i^{(m)} - x_j d_j - x_k d_k.
+\]
+Since $\{d_i, d_l, d_n\}$ is a $\Z_q$-basis of $\Z_q^3$, this system has a unique solution $(x_l, x_n, s) \in \Z_q^3$. Thus every triple with at most one hole occurs in a unique block, verifying condition $(5^*)$.
+\end{proof}
+
+Proposition~\ref{prop:regulus} is also exhaustively verified on all explicit triples for $q \in \{5, 7, 11, 13, 17, \allowbreak 19, 25, 35\}$ (including composite prime power $q = 25$ and non-prime-power composite $q = 35$) in \code{scripts/verify\us all.py} \tagbox{PROVED-EXACT}.
+
+\section{Sharpened Analytic Bounds and Zero-Float Bridge}
+
+\subsection{Pure-\texorpdfstring{\code{Nat}}{Nat} Formalization of Arithmetic Covering Lemmas}
+
+\begin{lemma}[General Pure-\code{Nat} Covering Lemma]\label{lem:arith}
+Let $q, d_0, Y \in \mathbb{N}$ with $q$ positive and odd and $d_0 \ge 1$, and put $A = d_0 + 6 + 36q$, $B = 12q + 1$, and $K = 2B^2$. If $Y \ge A$, $2(Y - A) \ge K$, and $(Y - A)^2 \ge K Y$, then every even integer $v \ge q Y^2 + d_0$ admits a decomposition $v = qxg + d$ with $d_0 \le d \le x \le g$, $d$ odd, and $\gcd(xg, 6) = 1$ (\code{lemma\us arith\us general} \tagbox{PROVED-LEAN}).
+\end{lemma}
+
+Instantiating Lemma~\ref{lem:arith} at $q = 59, d_0 = 5$ with $Y = 1{,}009{,}628$ is formalized as \code{main\_arith\_q59\_tight} \tagbox{PROVED-LEAN}, which formally proves sufficiency and yields the arithmetic decomposition $v = 59xg + d$ for all $v \equiv 2 \pmod{4}$ with $v \ge 60{,}141{,}573{,}204{,}659$; minimality of $Y = 1{,}009{,}628$ (since $Y - 1 = 1{,}009{,}627$ fails the quadratic hypothesis) is established by exact integer arithmetic \tagbox{PROVED-EXACT}. Combined with Lemma~\ref{lem:batch} and \code{seed\_q59\_f1}, this yields $\OA(3, 5, v)$ for all $v \ge 60{,}141{,}573{,}204{,}659$ (shaving $44{,}326{,}795{,}344$ off~\cite[Theorem~1.6]{ZC2026}, whose proof rounds $Y$ up to $1{,}010{,}000$). A genuinely sharper arithmetic argument applies whenever $3 \mid \lceil\sqrt{(v-5)/59}\rceil$: the maximum valid $h$-gap drops from $6$ to $4$, yielding $Y_0 = 449{,}362$ and the arithmetic decomposition for all $v \equiv 2 \pmod{4}$ with $v \ge 11{,}913{,}646{,}215{,}599$ (\code{main\_arith\_q59\_div3}, $> 5.05\times$ tighter). We also instantiate $q = 71$ ($Y = 1{,}460{,}348$) and $q = 79$ ($Y = 1{,}806{,}908$).
+
+\subsection{Zero-Float Exact-Integer Bridge (\texorpdfstring{\code{verify\_bridge.cpp}}{verify\_bridge.cpp})}
+
+Following the lower/upper bridge architecture of Zhang and Cao~\cite[Appendix~A]{ZC2026}, to connect $V^* = 29{,}189{,}563$ seamlessly to both $60{,}141{,}573{,}204{,}659$ and $60{,}185{,}900{,}000{,}003$, the standalone verifier \code{scripts/verify\_bridge.cpp} \tagbox{PROVED-EXACT} loads its certified $(q, S_q)$ seed sets directly from \code{scripts/seeds\_data.json} and performs a strictly zero-float 64/128-bit integer verification (using an exact integer square root \code{isqrt64} with checked 128-bit postconditions) split at $n = 2{,}825$ ($59 \cdot 2{,}825^2 = 470{,}856{,}875$, exact seam $470{,}856{,}874 + 4 = 470{,}856{,}878$), as summarized in Table~\ref{tab:bridge}.
+
+\begin{table}[ht]
+\centering
+\caption{Zero-float exact-integer bridge for all $v \equiv 2 \pmod{4}$ in $[29{,}189{,}566, 60{,}185{,}900{,}000{,}002]$, using only our 75 Lean-proved seeds, Lemma~\ref{lem:batch}, and direct products.}
+\label{tab:bridge}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l l r r@{}}
+\toprule
+Range ($v \equiv 2 \pmod{4}$) & Coverage Method & Newly Covered & Uncov. \\
+\midrule
+$[29{,}189{,}566, 470{,}856{,}874]$ & Basic intervals ($q \in \{59, 71, 79\}$, $x \le g$) & $110{,}243{,}056$ & --- \\
+$[29{,}189{,}566, 470{,}856{,}874]$ & Lemma~\ref{lem:batch} (75 Lean-proved seeds) & $173{,}759$ & --- \\
+$[29{,}189{,}566, 470{,}856{,}874]$ & Recursive direct product ($v = 2rs$) & $13$ & --- \\
+\cmidrule(lr){2-4}
+\textbf{Lower subtotal} & $[29{,}189{,}566, 470{,}856{,}874]$ & $\mathbf{110{,}416{,}828}$ & $\mathbf{0}$ \\
+\textbf{Upper range} & $[470{,}856{,}878, 60{,}185{,}900{,}000{,}002]$ (basic only) & $\mathbf{15{,}046{,}357{,}285{,}782}$ & $\mathbf{0}$ \\
+\midrule
+\textbf{Total Bridge} & $[29{,}189{,}566, 60{,}185{,}900{,}000{,}002]$ & $\mathbf{15{,}046{,}467{,}702{,}610}$ & $\mathbf{0}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $v \ge 29{,}189{,}563$. If $v \not\equiv 2 \pmod{4}$, then $\OA(3, 5, v)$ exists by Ji--Yin~\cite{JY2010} (\cite[Theorem~1.1]{ZC2026}). If $v \equiv 2 \pmod{4}$ and $v \ge 60{,}141{,}573{,}204{,}659$, then \code{main\_arith\_q59\_tight} (\code{OA35.Arith}) yields $v = 59xg + d$ with $5 \le d \le x \le g$, $d$ odd, and $\gcd(xg, 6) = 1$, whence $x, g \in E$ (\code{inE\_of\_gcd\_six} in \code{OA35.Batch}) and $\OA(3, 5, v)$ exists by Lemma~\ref{lem:batch} (with $S_{59} \ni 1$ certified in \code{seed\_q59\_f1}). Finally, every $v \equiv 2 \pmod{4}$ with $29{,}189{,}566 \le v \le 60{,}185{,}900{,}000{,}002$ is certified by Table~\ref{tab:bridge} (\code{scripts/verify\_bridge.cpp}) using only our 75 Lean-proved seeds loaded from \code{scripts/seeds\_data.json}, Lemma~\ref{lem:batch}, and direct products.
+\end{proof}
+
+\section{Reproducibility and Open Problems}
+
+The accompanying standalone archive contains the six pure-\code{Init} Lean~4.33.1 modules, the seed table \code{scripts/seeds\us data.json}, the verifiers \code{scripts/verify\us all.py}, \code{scripts/verify\us small\us q.cpp}, and \code{scripts/verify\us bridge.cpp}, and the single-command verification gate \code{verify\us all.sh}. The gate builds all six modules sequentially from zero \code{.olean} files in an ephemeral staging directory, checks every compiled constant via \code{collectAxioms}, runs statement-fidelity typechecks on 21 selected principal theorem statements (including \code{inE\us of\us gcd\us six}), programmatically cross-checks compiled \code{OA35.Seeds} against \code{scripts/seeds\us data.json}, invokes \code{leanchecker --fresh}, runs diagnostic-matched Lean tamper checks, executes all three zero-float verifiers with tamper controls (including completion-target invariants in \code{verify\us small\us q.cpp} and certified-endpoint and over-coverage sentinel controls in \code{verify\us bridge.cpp}), and confirms via pre/post SHA-256 tree snapshots that the unpacked tree remained byte-for-byte unchanged. Deterministic Tectonic~0.17.0 build instructions for \code{paper/main.pdf} are documented in \code{README.md}.
+
+Three natural open problems remain \tagbox{OPEN}: (1) resolving the remaining orders $v \equiv 2 \pmod{4}$ with $v \le 29{,}189{,}562$ not covered by our minimal-dependency bridge ($132{,}327$ orders excluding the known nonexistent orders $v = 2, 6$, of which a subset is already settled by known partial families omitted from our bridge such as~\cite{YW2011,LC2024} and their direct products); (2) determining whether unrestricted $\ITDS(3, 5; q+1, 1)$ seeds exist for any integer $7 \le q \le 58$ (in particular, for prime powers $7 \le q \le 53$ or odd $q \equiv 3 \pmod{4}$ with $7 \le q < 59$); and (3) constructing self-contained small-$q$ seeds for $k = 6$ and $k = 7$.
+
+\begin{thebibliography}{99}
+
+\bibitem{B1952}
+K.~A. Bush, Orthogonal arrays of index unity, \emph{Ann. Math. Stat.} \textbf{23} (1952), 426--434.
+
+\bibitem{B19522}
+K.~A. Bush, A generalization of a theorem due to MacNeish, \emph{Ann. Math. Stat.} \textbf{23} (1952), 293--295.
+
+\bibitem{CD2007}
+C.~J. Colbourn and J.~H. Dinitz (eds.), \emph{Handbook of Combinatorial Designs}, 2nd ed., CRC Press, Boca Raton, FL, 2007.
+
+\bibitem{JY2010}
+L.~Ji and J.~Yin, Constructions of new orthogonal arrays and covering arrays of strength three, \emph{J. Combin. Theory Ser. A} \textbf{117} (2010), 236--247.
+
+\bibitem{LC2024}
+D.~Li and H.~Cao, New results on orthogonal arrays $\OA(3, 5, 4n+2)$, \emph{J. Combin. Theory Ser. A} \textbf{204} (2024), 105864.
+
+\bibitem{LC2026}
+D.~Li and H.~Cao, New progress on orthogonal arrays $\OA(3, 6, v)$, \emph{Des. Codes Cryptogr.} \textbf{94}(7) (2026), 144.
+
+\bibitem{L2026}
+X.-N.~Lu, Orthogonal arrays $\OA(3, 6, v)$ exist for all odd $v \ge 5$, arXiv:2612.20554, 2026.
+
+\bibitem{M1922}
+H.~F. MacNeish, Euler squares, \emph{Ann. Math.} \textbf{23} (1922), 221--227.
+
+\bibitem{M2011}
+H.~Moh\'acsy, An existence theorem for group divisible $3$-designs of large order, \emph{J. Combin. Theory Ser. A} \textbf{118} (2011), 1155--1167.
+
+\bibitem{M2013}
+H.~Moh\'acsy, The asymptotic existence of group divisible $t$-designs of large order with index one, \emph{J. Combin. Des.} \textbf{21} (2013), 541--562.
+
+\bibitem{YW2011}
+J.~Yin, J.~Wang, L.~Ji, and Y.~Li, On the existence of orthogonal arrays $\OA(3, 5, 4n+2)$, \emph{J. Combin. Theory Ser. A} \textbf{118} (2011), 270--276.
+
+\bibitem{ZC2026}
+J.~Zhang and H.~Cao, A lower bound for the existence of $\OA(3, 5, v)$, arXiv:2612.40199v1, 2026.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, formalization, or dataset, please cite it as below."
+title: "Sharpening the Existence Lower Bound for Orthogonal Arrays OA(3, 5, v)"
+version: "1.0.8"
+date-released: "2026-12-27"
+license: MIT
+authors:
+  - family-names: "Houlberg"
+    given-names: "Anders"
+    affiliation: "Ainders Math Lab, Copenhagen"
+    orcid: "https://orcid.org/0009-0001-5943-3957"
+keywords:
+  - orthogonal arrays
+  - transversal designs
+  - incomplete transversal designs
+  - Lean 4
+  - formal verification
